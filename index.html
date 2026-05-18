@@ -5,159 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Test GPS Engine - Tracking Record</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-        
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        
-        .card {
-            background: white;
-            border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
-        }
-        
-        .card-title {
-            font-size: 20px;
-            font-weight: bold;
-            margin-bottom: 15px;
-            color: #333;
-            border-left: 4px solid #667eea;
-            padding-left: 12px;
-        }
-        
-        .status-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
-
-        .status-item {
-            padding: 10px;
-            background: #f8fafc;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-
-        .status-label {
-            font-weight: bold;
-            color: #64748b;
-        }
-
-        .status-value {
-            float: right;
-            font-weight: bold;
-            color: #1e293b;
-        }
-        
-        .raw-data {
-            background: #f1f5f9;
-            padding: 12px;
-            border-radius: 10px;
-            font-family: monospace;
-            font-size: 13px;
-            white-space: pre-wrap;
-            margin-bottom: 15px;
-            color: #334155;
-        }
-
-        .btn-group {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .btn {
-            padding: 12px;
-            border: none;
-            border-radius: 10px;
-            font-weight: bold;
-            font-size: 15px;
-            cursor: pointer;
-            color: white;
-            transition: opacity 0.2s;
-        }
-
-        .btn:active {
-            opacity: 0.8;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .card-title { font-size: 20px; font-weight: bold; margin-bottom: 15px; color: #333; border-left: 4px solid #667eea; padding-left: 12px; }
+        .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .status-item { padding: 10px; background: #f8fafc; border-radius: 8px; font-size: 14px; }
+        .status-label { font-weight: bold; color: #64748b; }
+        .status-value { float: right; font-weight: bold; color: #1e293b; }
+        .raw-data { background: #111827; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin-bottom: 15px; color: #34d399; border: 1px solid #374151; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn { padding: 14px; border: none; border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer; color: white; }
         .btn-start { background-color: #4f46e5; }
         .btn-stop { background-color: #ef4444; }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .stat-box {
-            background: #f8fafc;
-            padding: 15px;
-            border-radius: 12px;
-            text-align: center;
-        }
-
-        .stat-val {
-            font-size: 24px;
-            font-weight: bold;
-            color: #4f46e5;
-            margin-bottom: 5px;
-        }
-
-        .stat-lbl {
-            font-size: 12px;
-            color: #64748b;
-        }
-
-        .log-area {
-            background: #1e293b;
-            color: #34d399;
-            padding: 15px;
-            border-radius: 12px;
-            height: 200px;
-            overflow-y: auto;
-            font-family: monospace;
-            font-size: 12px;
-        }
-
-        .log-entry {
-            margin-bottom: 6px;
-            line-height: 1.4;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 4px;
-        }
-
-        .log-time { color: #94a3b8; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-box { background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center; }
+        .stat-val { font-size: 24px; font-weight: bold; color: #4f46e5; margin-bottom: 5px; }
+        .stat-lbl { font-size: 12px; color: #64748b; }
+        .log-area { background: #1e293b; color: #34d399; padding: 15px; border-radius: 12px; height: 180px; overflow-y: auto; font-family: monospace; font-size: 12px; }
+        .log-entry { margin-bottom: 6px; border-bottom: 1px solid #334155; padding-bottom: 4px; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="card">
-            <div class="card-title">📍 GPS Engine Test</div>
+            <div class="card-title">📍 GPS Engine Test Dashboard</div>
             <div class="status-grid">
-                <div class="status-item"><span class="status-label">Status Tracking:</span> <span id="trackStatus" class="status-value">Inactive</span></div>
+                <div class="status-item"><span class="status-label">Engine Tracking:</span> <span id="trackStatus" class="status-value">Inactive</span></div>
                 <div class="status-item"><span class="status-label">GPS Support:</span> <span id="gpsSupport" class="status-value">Checking...</span></div>
-                <div class="status-item"><span class="status-label">Signal Status:</span> <span id="signalStatus" class="status-value">-</span></div>
-                <div class="status-item"><span class="status-label">Avg Accuracy:</span> <span id="avgAccuracy" class="status-value">-</span></div>
+                <div class="status-item"><span class="status-label">Signal GPS:</span> <span id="signalStatus" class="status-value">-</span></div>
+                <div class="status-item"><span class="status-label">Live Accuracy:</span> <span id="avgAccuracy" class="status-value">-</span></div>
             </div>
             
-            <div id="rawDataView" class="raw-data">Latitude: -\nLongitude: -\nAkurasi: -\nSpeed: -\nHeading: -</div>
+            <div id="rawDataView" class="raw-data">Menunggu data koordinat...</div>
             
             <div class="btn-group">
                 <button class="btn btn-start" onclick="startGPS()">▶ Start Tracking</button>
@@ -166,19 +47,18 @@
         </div>
 
         <div class="card">
-            <div class="card-title">📊 Statistics</div>
+            <div class="card-title">📊 Real-Time Records</div>
             <div class="stats-grid">
-                <div class="stat-box"><div id="statPoints" class="stat-val">0</div><div class="stat-lbl">Total Points</div></div>
-                <div class="stat-box"><div id="statDistance" class="stat-val">0</div><div class="stat-lbl">Distance (m)</div></div>
+                <div class="stat-box"><div id="statPoints" class="stat-val">0</div><div class="stat-lbl">Total Logged Points</div></div>
                 <div class="stat-box"><div id="statSpeed" class="stat-val">0</div><div class="stat-lbl">Speed (m/s)</div></div>
-                <div class="stat-box"><div id="statUpdate" class="stat-val">-</div><div class="stat-lbl">Last Update</div></div>
+                <div class="stat-box" style="grid-column: span 2;"><div id="statUpdate" class="stat-val">-</div><div class="stat-lbl">Last Signal Received</div></div>
             </div>
         </div>
 
         <div class="card">
-            <div class="card-title">📝 Event Log</div>
+            <div class="card-title">📝 Core System Logs</div>
             <div id="logArea" class="log-area">
-                <div class="log-entry"><span class="log-time">[System]</span> System ready. Click Start Tracking to begin.</div>
+                <div class="log-entry"><span style="color:#94a3b8">[System]</span> Halaman dimuat. Menyiapkan sistem pelacak...</div>
             </div>
         </div>
     </div>
@@ -186,31 +66,29 @@
     <script src="gps-engine.js"></script>
     <script>
         let gpsEngine = null;
-        let totalDistance = 0;
 
         function initGPS() {
             try {
-                // Cek langsung dukungan bawaan perangkat
                 const isSupported = !!(typeof navigator !== 'undefined' && navigator.geolocation);
                 const supportBadge = document.getElementById('gpsSupport');
                 
                 if (isSupported) {
                     supportBadge.innerHTML = '<span style="color:#10b981">✓ Supported</span>';
-                    addLog('Browser mendukung fitur Geolocation.', 'success');
+                    addLog('Browser mendukung penangkapan lokasi.', 'success');
                 } else {
                     supportBadge.innerHTML = '<span style="color:#ef4444">✗ Not Supported</span>';
-                    addLog('Browser tidak mendukung GPS!', 'error');
+                    addLog('Browser memblokir atau tidak mendukung GPS!', 'error');
                     return;
                 }
 
-                // Bangun object engine baru
+                // Buat instansiasi objek murni baru
                 gpsEngine = new GPSEngine({
-                    minAccuracy: 20,
+                    minAccuracy: 25,
                     maxAccuracy: 100,
-                    signalLossTimeout: 8000
+                    signalLossTimeout: 7000
                 });
 
-                // Pasang listeners
+                // Pasang penangkap event dari mesin ke UI layar
                 gpsEngine.on('onPosition', handlePosition);
                 gpsEngine.on('onError', handleError);
                 gpsEngine.on('onSignalLoss', handleSignalLoss);
@@ -219,96 +97,92 @@
                 gpsEngine.on('onTrackingStop', handleTrackingStop);
                 gpsEngine.on('onTrackingStart', handleTrackingStart);
 
-                addLog('GPS Engine terinisialisasi dan siap.', 'success');
+                addLog('GPSEngine berhasil di-build tanpa error.', 'success');
             } catch (err) {
                 console.error(err);
-                document.getElementById('gpsSupport').innerHTML = '<span style="color:#ef4444">✗ Init Error</span>';
-                addLog('Gagal inisialisasi script: ' + err.message, 'error');
+                document.getElementById('gpsSupport').innerHTML = '<span style="color:#ef4444">✗ Build Error</span>';
+                addLog('Gagal build class: ' + err.message, 'error');
             }
         }
 
         async function startGPS() {
             if (!gpsEngine) {
-                addLog('Engine belum siap, mencoba memuat ulang...', 'warning');
                 initGPS();
             }
-            addLog('Mencoba menyalakan GPS perangkat...', 'info');
-            await gpsEngine.startTracking();
+            if (gpsEngine) {
+                addLog('Mengirim permintaan pelacakan ke perangkat...', 'info');
+                await gpsEngine.startTracking();
+            }
         }
 
         function stopGPS() {
             if (gpsEngine && gpsEngine.isTracking) {
                 gpsEngine.stopTracking();
             } else {
-                addLog('Tracking memang sedang tidak berjalan.', 'warning');
+                addLog('Pelacakan memang belum berjalan.', 'warning');
             }
         }
 
-        // ================= LISTENERS HANDLERS =================
+        // ================= CONVERTER EVENT LISTENERS =================
         function handleTrackingStart(data) {
             document.getElementById('trackStatus').innerText = 'Active';
-            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">CONNECTED</span>';
-            addLog('GPS Tracking aktif secara Real-Time.', 'success');
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">SEARCHING SIGNAL...</span>';
+            addLog('Mesin pelacak aktif. Menunggu satelit mengunci koordinat...', 'success');
         }
 
         function handlePosition(pos) {
             document.getElementById('trackStatus').innerText = 'Active';
-            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">EXCELLENT</span>';
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">CONNECTED</span>';
             
-            // Tampilkan Data Mentah
             document.getElementById('rawDataView').innerText = 
-                `Latitude: ${pos.latitude.toFixed(6)}\n` +
-                `Longitude: ${pos.longitude.toFixed(6)}\n` +
-                `Akurasi: ${pos.accuracy.toFixed(1)} m\n` +
-                `Speed: ${pos.speed ? pos.speed.toFixed(1) : 0} m/s\n` +
-                `Heading: ${pos.heading}°`;
+                `LATITUDE  : ${pos.latitude.toFixed(6)}\n` +
+                `LONGITUDE : ${pos.longitude.toFixed(6)}\n` +
+                `AKURASI   : ${pos.accuracy.toFixed(1)} Meter\n` +
+                `KECEPATAN : ${pos.speed ? pos.speed.toFixed(1) : 0} m/s`;
 
-            // Update Statistik Grid
             document.getElementById('statPoints').innerText = gpsEngine.positionHistory.length;
             document.getElementById('statSpeed').innerText = pos.speed ? pos.speed.toFixed(1) : '0';
             document.getElementById('statUpdate').innerText = new Date(pos.timestamp).toLocaleTimeString();
             document.getElementById('avgAccuracy').innerText = pos.accuracy.toFixed(1) + ' m';
-            
-            addLog(`Posisi diperbarui. Akurasi: ${pos.accuracy.toFixed(1)}m`, 'info');
         }
 
         function handleTrackingStop(data) {
             document.getElementById('trackStatus').innerText = 'Inactive';
             document.getElementById('signalStatus').innerText = '-';
-            addLog(`Tracking dimatikan. Total titik rekam: ${data.totalPoints}`, 'warning');
+            addLog(`Pelacakan dimatikan. Data tersimpan di memory: ${data.totalPoints} titik.`, 'warning');
         }
 
         function handleError(err) {
-            document.getElementById('signalStatus').innerHTML = '<span style="color:#ef4444">ERROR</span>';
-            addLog(`GPS Error: ${err.message}`, 'error');
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#ef4444">BLOCKED/ERROR</span>';
+            addLog(`Sistem GPS Error: ${err.message}`, 'error');
         }
 
         function handleSignalLoss() {
-            document.getElementById('signalStatus').innerHTML = '<span style="color:#f59e0b">LOSS (Mencari Sinyal...)</span>';
-            addLog('Peringatan: Kehilangan sinyal GPS, posisi tidak diperbarui.', 'warning');
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#f59e0b">SIGNAL LOST</span>';
+            addLog('Sinyal terputus. Anda mungkin sedang di dalam gedung/substation.', 'warning');
         }
 
         function handleSignalRecover() {
-            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">RECOVERED</span>';
-            addLog('Sinyal GPS kembali terhubung dengan baik.', 'success');
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">SIGNAL OK</span>';
+            addLog('Sinyal GPS terhubung kembali.', 'success');
         }
 
         function handleAccuracyChange(data) {
-            addLog(`Perubahan Akurasi: ${data.accuracy.toFixed(1)}m (${data.message})`, 'warning');
+            addLog(`Akurasi tidak stabil: ${data.accuracy.toFixed(1)}m`, 'warning');
         }
 
         function addLog(message, type = 'info') {
             const logArea = document.getElementById('logArea');
             const logEntry = document.createElement('div');
             logEntry.className = 'log-entry';
-            
             const time = new Date().toLocaleTimeString();
             let color = '#6b7280';
+            
             if (type === 'error') color = '#ef4444';
             else if (type === 'warning') color = '#f59e0b';
             else if (type === 'success') color = '#10b981';
             
-            logEntry.innerHTML = `<span class="log-time">[${time}]</span> <span style="color:${color}">${message}</span>`;
+            logEntry.innerHTML = `<span style="color:#94a3b8">[${time}]</span> <span style="color:${color}">${message}</span>`;
             logArea.appendChild(logEntry);
             logArea.scrollTop = logArea.scrollHeight;
         }
@@ -316,7 +190,7 @@
         window.addEventListener('load', () => {
             initGPS();
             if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
-                addLog('Peringatan: Akses GPS wajib menggunakan protokol HTTPS!', 'error');
+                addLog('Akses ditolak: Gunakan link HTTPS agar GPS bisa diakses!', 'error');
             }
         });
     </script>

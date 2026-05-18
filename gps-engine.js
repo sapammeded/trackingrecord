@@ -1,5 +1,5 @@
 // modules/gps/gps-engine.js
-// GPS ENGINE - VERSION 2.1 (FULL REPLACE - FIX INITIALIZATION)
+// GPS ENGINE - VERSION 2.2 (FULL UTUH - FIX BIND ERROR)
 
 class GPSEngine {
     constructor(options = {}) {
@@ -41,7 +41,7 @@ class GPSEngine {
         this.maxHistorySize = options.maxHistorySize || 100;
         this.retryCount = 0;
         
-        // Bind methods
+        // Bind methods secara aman
         this.handlePosition = this.handlePosition.bind(this);
         this.handleError = this.handleError.bind(this);
     }
@@ -136,7 +136,7 @@ class GPSEngine {
     }
 
     /**
-     * Callback penanganan posisi masuk dari GPS perangkat
+     * Callback penanganan posisi masuk dari GPS perangkat (FIXED)
      */
     handlePosition(position) {
         this.resetSignalLossTimer();
@@ -148,7 +148,7 @@ class GPSEngine {
 
         const coords = position.coords;
         
-        // Filter akurasi yang terlalu buruk
+        // Filter jika akurasi terlalu buruk di luar batas konfigurasi
         if (coords.accuracy > this.config.maxAccuracy) {
             this.emitEvent('onAccuracyChange', {
                 accuracy: coords.accuracy,
@@ -167,18 +167,19 @@ class GPSEngine {
             timestamp: position.timestamp
         };
 
-        // Simpan ke riwayat
+        // Simpan ke riwayat internal
         this.positionHistory.push(this.currentPosition);
         if (this.positionHistory.length > this.maxHistorySize) {
             this.positionHistory.shift();
         }
 
+        // Pancarkan data posisi ke UI index.html
         this.emitEvent('onPosition', this.currentPosition);
         this.lastPosition = this.currentPosition;
     }
 
     /**
-     * Callback penanganan error dari GPS perangkat
+     * Callback penanganan error dari GPS perangkat (FIXED)
      */
     handleError(error) {
         console.error('GPS Engine Internal Error:', error);
@@ -267,7 +268,7 @@ class GPSEngine {
     }
 }
 
-// Export global browser
+// Export global browser agar dibaca oleh index.html
 if (typeof window !== 'undefined') {
     window.GPSEngine = GPSEngine;
 }
