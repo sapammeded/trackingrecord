@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Test GPS Engine - Tracking Record</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            border-left: 4px solid #667eea;
+            padding-left: 12px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-active {
+            background: #10b981;
+            color: white;
+        }
+        
+        .status-inactive {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .status-signal-lost {
+            background: #f59e0b;
+            color: white;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+        
+        .info-value {
+            color: #111827;
+            font-family: monospace;
+        }
+        
+        .coord {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            background: #f3f4f6;
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .log-area {
+            background: #1f2937;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid #374151;
+        }
+        
+        .log-time {
+            color: #6b7280;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .stat-card {
+            background: #f9fafb;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-title">📍 GPS Engine Test</div>
+            
+            <div class="info-row">
+                <span class="info-label">Status Tracking:</span>
+                <span class="info-value" id="trackingStatus">Inactive</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">GPS Support:</span>
+                <span class="info-value" id="gpsSupport">Checking...</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Signal Status:</span>
+                <span class="info-value" id="signalStatus">-</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Avg Accuracy:</span>
+                <span class="info-value" id="avgAccuracy">-</span>
+            </div>
+            
+            <div class="coord" id="currentCoord">
+                Latitude: -<br>
+                Longitude: -<br>
+                Accuracy: -<br>
+                Speed: -<br>
+                Heading: -
+            </div>
+            
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="startGPS()">▶ Start Tracking</button>
+                <button class="btn btn-danger" onclick="stopGPS()">⏹ Stop Tracking</button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📊 Statistics</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="pointCount">0</div>
+                    <div class="stat-label">Total Points</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalDistance">0</div>
+                    <div class="stat-label">Distance (m)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="currentSpeed">0</div>
+                    <div class="stat-label">Speed (m/s)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="lastUpdate">-</div>
+                    <div class="stat-label">Last Update</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">📝 Event Log</div>
+            <div class="log-area" id="logArea">
+                <div class="log-entry">System ready. Click Start Tracking to begin.</div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="gps-engine.js"></script>
+    <script>
+        let gpsEngine = null;
+        let totalDistance = 0;
+        
+        // Initialize GPS Engine
+        function initGPS() {
+            gpsEngine = new GPSEngine({
+                minAccuracy: 20,      // Minimal akurasi 20 meter
+                maxAccuracy: 100,     // Maksimal akurasi 100 meter
+                minDistanceChange: 3, // Minimal perubahan 3 meter
+                minTimeInterval: 1000, // Update tiap 1 detik
+                enableHighAccuracy: true,
+                signalLossTimeout: 5000 // Signal loss setelah 5 detik tanpa update
+            });
+            
+            // Register event listeners
+            gpsEngine.on('onPosition', handlePosition);
+            gpsEngine.on('onError', handleError);
+            gpsEngine.on('onSignalLoss', handleSignalLoss);
+            gpsEngine.on('onSignalRecover', handleSignalRecover);
+            gpsEngine.on('onAccuracyChange', handleAccuracyChange);
+            gpsEngine.on('onTrackingStop', handleTrackingStop);
+            
+            // Update UI status
+            document.getElementById('gpsSupport').innerHTML = gpsEngine.isGeolocationSupported() 
+                ? '<span style="color:#10b981">✓ Supported</span>' 
+                : '<span style="color:#ef4444">✗ Not Supported</span>';
+            
+            addLog('GPS Engine initialized', 'info');
+        }
+        
+        // Handle position update
+        function handlePosition(data) {
+            const pos = data.position;
+            const delta = data.delta;
+            
+            // Update current position display
+            document.getElementById('currentCoord').innerHTML = `
+                Latitude: ${pos.lat.toFixed(6)}<br>
+                Longitude: ${pos.lng.toFixed(6)}<br>
+                Accuracy: ${pos.accuracy.toFixed(1)}m<br>
+                Speed: ${pos.speed.toFixed(2)} m/s<br>
+                Heading: ${pos.heading.toFixed(0)}°
+            `;
+            
+            // Update stats
+            document.getElementById('pointCount').innerHTML = data.historySize;
+            document.getElementById('currentSpeed').innerHTML = pos.speed.toFixed(2);
+            document.getElementById('lastUpdate').innerHTML = new Date(pos.timestamp).toLocaleTimeString();
+            
+            // Update distance
+            if (delta && delta.distance > 0) {
+                totalDistance += delta.distance;
+                document.getElementById('totalDistance').innerHTML = totalDistance.toFixed(1);
+            }
+            
+            // Update tracking status badge
+            updateTrackingStatus(true);
+            
+            addLog(`Position: ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)} | Acc: ${pos.accuracy.toFixed(1)}m | Speed: ${pos.speed.toFixed(2)}m/s`, 'position');
+        }
+        
+        // Handle GPS error
+        function handleError(error) {
+            addLog(`Error: ${error.message}`, 'error');
+            updateTrackingStatus(false);
+        }
+        
+        // Handle signal loss
+        function handleSignalLoss(data) {
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#f59e0b">⚠ SIGNAL LOST</span>';
+            addLog(`Signal lost for ${(data.duration/1000).toFixed(1)} seconds`, 'warning');
+        }
+        
+        // Handle signal recover
+        function handleSignalRecover(data) {
+            document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">✓ Signal OK</span>';
+            addLog(`Signal recovered after ${(data.lostDuration/1000).toFixed(1)} seconds`, 'info');
+        }
+        
+        // Handle accuracy change
+        function handleAccuracyChange(data) {
+            const accuracyElem = document.getElementById('avgAccuracy');
+            if (data.averageAccuracy) {
+                accuracyElem.innerHTML = `${data.accuracy.toFixed(1)}m (avg: ${data.averageAccuracy.toFixed(1)}m)`;
+            } else {
+                accuracyElem.innerHTML = `${data.accuracy.toFixed(1)}m`;
+            }
+            
+            if (!data.acceptable) {
+                addLog(`Warning: Low accuracy (${data.accuracy.toFixed(1)}m)`, 'warning');
+            }
+        }
+        
+        // Handle tracking stop
+        function handleTrackingStop(data) {
+            updateTrackingStatus(false);
+            addLog('Tracking stopped', 'info');
+        }
+        
+        // Update tracking status UI
+        function updateTrackingStatus(isActive) {
+            const statusElem = document.getElementById('trackingStatus');
+            if (isActive) {
+                statusElem.innerHTML = '<span class="status-badge status-active">● Active</span>';
+                document.getElementById('signalStatus').innerHTML = '<span style="color:#10b981">✓ Signal OK</span>';
+            } else {
+                statusElem.innerHTML = '<span class="status-badge status-inactive">○ Inactive</span>';
+                document.getElementById('signalStatus').innerHTML = '-';
+            }
+        }
+        
+        // Start GPS tracking
+        async function startGPS() {
+            if (!gpsEngine) {
+                addLog('Please wait, initializing GPS Engine...', 'info');
+                initGPS();
+                setTimeout(() => startGPS(), 500);
+                return;
+            }
+            
+            addLog('Starting GPS tracking...', 'info');
+            const success = await gpsEngine.startTracking();
+            
+            if (success) {
+                addLog('GPS tracking started successfully', 'success');
+                totalDistance = 0;
+                document.getElementById('totalDistance').innerHTML = '0';
+                document.getElementById('pointCount').innerHTML = '0';
+            } else {
+                addLog('Failed to start GPS tracking. Please check permissions.', 'error');
+            }
+        }
+        
+        // Stop GPS tracking
+        function stopGPS() {
+            if (gpsEngine && gpsEngine.isActive()) {
+                gpsEngine.stopTracking();
+                addLog('GPS tracking stopped by user', 'info');
+            } else {
+                addLog('GPS tracking is not active', 'warning');
+            }
+        }
+        
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            
+            const time = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ef4444' : type === 'warning' ? '#f59e0b' : type === 'success' ? '#10b981' : '#6b7280';
+            
+            logEntry.innerHTML = `<span class="log-time">[${time}]</span> <span style="color:${color}">${message}</span>`;
+            logArea.appendChild(logEntry);
+            logEntry.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            
+            // Limit log entries to 100
+            while (logArea.children.length > 100) {
+                logArea.removeChild(logArea.firstChild);
+            }
+        }
+        
+        // Auto-initialize on page load
+        window.addEventListener('load', () => {
+            initGPS();
+            
+            // Check if running on HTTPS (required for geolocation)
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                addLog('Warning: GPS may not work properly without HTTPS', 'warning');
+            }
+        });
+        
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (gpsEngine) {
+                gpsEngine.destroy();
+            }
+        });
+    </script>
+</body>
+</html>
