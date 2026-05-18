@@ -1,5 +1,5 @@
 // modules/gps/gps-engine.js
-// GPS ENGINE - VERSION 2.0 (FIXED - dengan onTrackingStop listener)
+// GPS ENGINE - VERSION 2.1 (FULL REPLACE - FIX INITIALIZATION)
 
 class GPSEngine {
     constructor(options = {}) {
@@ -22,17 +22,16 @@ class GPSEngine {
         this.currentPosition = null;
         this.lastPosition = null;
         
-        // ============ FIX: DAFTAR LENGKAP EVENT LISTENERS ============
+        // Daftar Event Listeners
         this.listeners = {
-            onPosition: [],        // Event posisi baru
-            onError: [],           // Event error GPS
-            onSignalLoss: [],      // Event signal hilang
-            onSignalRecover: [],   // Event signal kembali
-            onAccuracyChange: [],  // Event perubahan akurasi
-            onTrackingStop: [],    // FIX: Event tracking berhenti
-            onTrackingStart: []    // BONUS: Event tracking mulai
+            onPosition: [],        
+            onError: [],           
+            onSignalLoss: [],      
+            onSignalRecover: [],   
+            onAccuracyChange: [],  
+            onTrackingStop: [],    
+            onTrackingStart: []    
         };
-        // ============================================================
         
         this.isTracking = false;
         this.signalLossTimer = null;
@@ -45,6 +44,28 @@ class GPSEngine {
         // Bind methods
         this.handlePosition = this.handlePosition.bind(this);
         this.handleError = this.handleError.bind(this);
+    }
+
+    /**
+     * Memeriksa apakah browser mendukung Geolocation API
+     */
+    isGeolocationSupported() {
+        return typeof navigator !== 'undefined' && navigator.geolocation !== undefined;
+    }
+
+    /**
+     * Meminta izin akses lokasi ke pengguna
+     */
+    requestPermission() {
+        return new Promise((resolve) => {
+            if (!this.isGeolocationSupported()) return resolve(false);
+            
+            navigator.geolocation.getCurrentPosition(
+                () => resolve(true),
+                () => resolve(false),
+                { enableHighAccuracy: false, timeout: 5000, maximumAge: Infinity }
+            );
+        });
     }
 
     /**
@@ -82,9 +103,7 @@ class GPSEngine {
             this.retryCount = 0;
             this.startSignalLossDetector();
             
-            // FIX: Emit event tracking start
             this.emitEvent('onTrackingStart', { timestamp: Date.now() });
-            
             console.log('GPS Engine: Tracking dimulai');
             return true;
             
@@ -108,7 +127,6 @@ class GPSEngine {
         this.stopSignalLossDetector();
         this.signalLost = false;
         
-        // FIX: Emit event tracking stop (sekarang aman karena listener sudah terdaftar)
         this.emitEvent('onTrackingStop', { 
             timestamp: Date.now(),
             totalPoints: this.positionHistory.length 
@@ -118,15 +136,97 @@ class GPSEngine {
     }
 
     /**
+     * Callback penanganan posisi masuk dari GPS perangkat
+     */
+    handlePosition(position) {
+        this.resetSignalLossTimer();
+
+        if (this.signalLost) {
+            this.signalLost = false;
+            this.emitEvent('onSignalRecover', { timestamp: Date.now() });
+        }
+
+        const coords = position.coords;
+        
+        // Filter akurasi yang terlalu buruk
+        if (coords.accuracy > this.config.maxAccuracy) {
+            this.emitEvent('onAccuracyChange', {
+                accuracy: coords.accuracy,
+                status: 'bad',
+                message: 'Akurasi buruk diabaikan'
+            });
+            return;
+        }
+
+        this.currentPosition = {
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            accuracy: coords.accuracy,
+            speed: coords.speed || 0,
+            heading: coords.heading || 0,
+            timestamp: position.timestamp
+        };
+
+        // Simpan ke riwayat
+        this.positionHistory.push(this.currentPosition);
+        if (this.positionHistory.length > this.maxHistorySize) {
+            this.positionHistory.shift();
+        }
+
+        this.emitEvent('onPosition', this.currentPosition);
+        this.lastPosition = this.currentPosition;
+    }
+
+    /**
+     * Callback penanganan error dari GPS perangkat
+     */
+    handleError(error) {
+        console.error('GPS Engine Internal Error:', error);
+        this.emitError(error.message);
+    }
+
+    /**
+     * Helper internal untuk memancarkan error
+     */
+    emitError(message) {
+        this.emitEvent('onError', {
+            message: message,
+            timestamp: Date.now()
+        });
+    }
+
+    /**
+     * Detektor Kehilangan Sinyal
+     */
+    startSignalLossDetector() {
+        this.resetSignalLossTimer();
+    }
+
+    resetSignalLossTimer() {
+        this.stopSignalLossDetector();
+        this.signalLossTimer = setInterval(() => {
+            if (this.isTracking && !this.signalLost) {
+                this.signalLost = true;
+                this.emitEvent('onSignalLoss', { timestamp: Date.now() });
+            }
+        }, this.config.signalLossTimeout);
+    }
+
+    stopSignalLossDetector() {
+        if (this.signalLossTimer) {
+            clearInterval(this.signalLossTimer);
+            this.signalLossTimer = null;
+        }
+    }
+
+    /**
      * Register event listener
      */
     on(event, callback) {
-        // FIX: Validasi event dengan pesan error yang jelas
         if (this.listeners[event]) {
             this.listeners[event].push(callback);
         } else {
-            console.error(`GPS Engine: Unknown event '${event}'. Available events: ${Object.keys(this.listeners).join(', ')}`);
-            throw new Error(`GPS Engine: Event '${event}' tidak terdaftar. Gunakan event yang valid.`);
+            console.error(`GPS Engine: Unknown event '${event}'.`);
         }
     }
 
@@ -143,15 +243,9 @@ class GPSEngine {
     }
 
     /**
-     * Emit event ke listeners (FIXED: dengan safety check)
+     * Emit event ke listeners
      */
     emitEvent(event, data) {
-        // FIX: Safety check - jika event tidak ada, log error tapi jangan crash
-        if (!this.listeners[event]) {
-            console.warn(`GPS Engine: Attempting to emit unknown event '${event}'. Event ignored.`);
-            return;
-        }
-        
         if (this.listeners[event] && this.listeners[event].length > 0) {
             this.listeners[event].forEach(callback => {
                 try {
@@ -163,23 +257,17 @@ class GPSEngine {
         }
     }
 
-    // ... SEMUA METHOD LAINNYA SAMA PERSIS SEPERTI VERSI SEBELUMNYA ...
-    // (handlePosition, handleError, calculateDistance, getStatus, dll)
-    // Saya hanya menampilkan method yang berubah untuk efisiensi
-
-    /**
-     * Get daftar event yang tersedia
-     */
     getAvailableEvents() {
         return Object.keys(this.listeners);
     }
+
+    destroy() {
+        this.stopTracking();
+        this.listeners = {};
+    }
 }
 
-// Export module
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = GPSEngine;
-}
-
+// Export global browser
 if (typeof window !== 'undefined') {
     window.GPSEngine = GPSEngine;
 }
